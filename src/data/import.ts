@@ -4,7 +4,7 @@ import { parseJson } from './parse';
 import type { ImportProgress, ImportResult, WatchRecord, SearchRecord } from './types';
 
 // Limits apply to actual emitted bytes, not just untrusted ZIP metadata.
-const LIMITS = { files: 32, input: 512 * 1024 * 1024, entry: 32 * 1024 * 1024, html: 128 * 1024 * 1024, expanded: 192 * 1024 * 1024, entries: 5000, records: 300_000 };
+const LIMITS = { files: 32, input: 512 * 1024 * 1024, entry: 128 * 1024 * 1024, expanded: 192 * 1024 * 1024, entries: 5000, records: 300_000 };
 // Bound inflation from each compressed push as well as cumulative output.
 const CHUNK = 16 * 1024;
 const validPath = (name: string) => !name.includes('\0') && !/^(?:[a-z]:|[/\\])/i.test(name) && !name.split(/[/\\]/).includes('..');
@@ -40,7 +40,6 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
   let candidates = 0;
   let failed = 0;
   let completed = 0;
-  const decoder = new TextDecoder('utf-8', { fatal: true });
   const accept = (parsed: ImportResult) => {
       if (result.watches.length + result.searches.length + (result.ads?.length ?? 0)
           + parsed.watches.length + parsed.searches.length + (parsed.ads?.length ?? 0) > LIMITS.records) throw new Error('TOO_MANY_RECORDS');
@@ -54,7 +53,8 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
   function source(name: string) {
     candidates++;
     const html = /\.html?$/i.test(name) ? createHtmlReader() : undefined;
-    const parts: Uint8Array[] = [];
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    const parts: string[] = [];
     let invalid = false;
     return (chunk: Uint8Array, final: boolean) => {
       if (invalid) return;
@@ -63,12 +63,11 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
           html.write(chunk);
           if (final) accept(html.finish());
         } else {
-          parts.push(chunk);
+          parts.push(decoder.decode(chunk, { stream: !final }));
           if (final) {
-            const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-            let offset = 0;
-            for (const part of parts) { bytes.set(part, offset); offset += part.length; }
-            accept(parseJson(decoder.decode(bytes)));
+            const text = parts.join('');
+            parts.length = 0;
+            accept(parseJson(text));
           }
         }
       } catch (error) {
@@ -78,7 +77,6 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
       }
     };
   }
-  const fileLimit = (name: string) => /\.html?$/i.test(name) ? LIMITS.html : LIMITS.entry;
   const addBytes = (size: number) => {
     expanded += size;
     if (expanded > LIMITS.expanded) throw new Error('EXPANDED_TOO_LARGE');
@@ -111,7 +109,7 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
             if (err) throw new Error('INVALID_ZIP');
             size += chunk.length;
             addBytes(chunk.length);
-            if (size > fileLimit(entry.name)) throw new Error('ENTRY_TOO_LARGE');
+            if (size > LIMITS.entry) throw new Error('ENTRY_TOO_LARGE');
             consume(chunk, final);
           } catch (error) {
             zipError = error instanceof Error ? error : new Error('INVALID_ZIP');
@@ -132,7 +130,7 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
         throw new Error('INVALID_ZIP');
       }
     } else if (supported(file.name)) {
-      if (file.size > fileLimit(file.name)) throw new Error('ENTRY_TOO_LARGE');
+      if (file.size > LIMITS.entry) throw new Error('ENTRY_TOO_LARGE');
       addBytes(file.size);
       const consume = source(file.name);
       const step = 256 * 1024;
