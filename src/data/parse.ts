@@ -6,10 +6,10 @@ const empty = (): ImportResult => ({ watches: [], searches: [], warnings: [], ad
 const clean = (x: unknown): string => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, MAX_TEXT) : '';
 // Links can also appear in likes, comments, and playlist activities. Only count
 // events with a recognizable activity label; unknown labels are not guessed.
-const WATCH_LABEL = /^(?:watched(?:\s+(?:video|a video))?|просмотрено(?:\s+видео)?|просмотр|просмотрел(?:а)?|переглянуто(?:\s+відео)?|переглянутий|переглянув(?:ла)?|гледахте(?:\s+видеоклип)?|гледано|гледал(?:а)? си|visto|has visto|visualizzato|angesehen|regardé)\s*[:：]?\s+/i;
-const SEARCH_LABEL = /^(?:searched for|search for|вы искали|поиск|запрос|шукав(?:ла)?|пошук|търсихте|търсене(?: на| за)?|търсил(?:а)? си|buscaste|búsqueda|has buscado|recherche|gesucht nach)\s*[:：]?\s+/i;
+const WATCH_LABEL = /^(?:watched(?:\s+(?:video|a video))?|просмотрено(?:\s+видео)?|просмотр|просмотрел(?:а)?|переглянуто(?:\s+відео)?|переглянутий|(?:ви\s+)?(?:переглянув|переглянула|переглянули|переглядали|дивилися|дивились)(?:\s+відео)?|гледахте(?:\s+видеоклип)?|гледано|гледал(?:а)? си|visto|has visto|visualizzato|angesehen|regardé)\s*[:：]?\s+/i;
+const SEARCH_LABEL = /^(?:searched for|search for|вы искали|выполнен поиск|поиск|запрос|(?:ви\s+)?(?:шукав|шукала|шукали)|(?:виконано\s+)?пошук|търсихте|търсене(?: на| за)?|търсил(?:а)? си|buscaste|búsqueda|has buscado|recherche|gesucht nach)\s*[:：]?\s+/i;
 // Details are activity metadata supplied by Takeout, not the video title.
-const AD_DETAILS = /(?:из рекламы google|рекламы google|from google ads?|via google ads?|google ads|з реклами google|із реклами google|из реклама на google|от google ads|de anuncios de google|publicidad de google|depuis google ads|annonces google|google-anzeigen|google-werbung|annunci google|google 광고|google 広告|google广告|google 廣告)/i;
+const AD_DETAILS = /(?:из рекламы google|рекламы google|from google ads?|via google ads?|google ads|з реклами google|із реклами google|від реклами google|из реклама на google|от google ads|de anuncios de google|publicidad de google|depuis google ads|annonces google|google-anzeigen|google-werbung|annunci google|google 광고|google 広告|google广告|google 廣告)/i;
 const COMMUNITY = /(?:youtube\.com\/(?:post|channel\/[^/]+\/community)|youtu\.be\/post\/)/i;
 
 const localizedMonths = Object.entries({
