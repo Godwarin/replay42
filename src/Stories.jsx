@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import StoriesQuiz, { buildQuiz } from './StoriesQuiz.jsx';
 import { FortyTwo } from './components/FortyTwo/FortyTwo.jsx';
 import { dateLabel, viewerProfile } from './recap.jsx';
 import { exportStory } from './storyExport.js';
@@ -92,6 +93,7 @@ function StreakCalendar({streak, lang}) {
 export default function Stories({result, year, lang, t, extra, s, demo, onClose, onDetails}) {
   const w=words[lang] || words.en;
   const [index,setIndex]=useState(0);
+  const [quizChoice,setQuizChoice]=useState(null);
   const [playing,setPlaying]=useState(false);
   const [menu,setMenu]=useState(false);
   const [error,setError]=useState('');
@@ -101,11 +103,13 @@ export default function Stories({result, year, lang, t, extra, s, demo, onClose,
   const closeMenu=useRef(null);
   const previousFocus=useRef(null);
   const profile=viewerProfile(result,extra,lang);
+  const quiz=buildQuiz(result,lang);
   const slides=[
     {type:'intro',k:w.start,v:String(year),sub:w.chapters},
     {type:'count',k:w.views,v:result.totalWatches,sub:`${result.uniqueVideos.toLocaleString(lang)} ${w.different}`},
     result.topChannels.length&&{type:'channels',k:w.channels,v:w.top,items:result.topChannels,sub:t.warn},
     result.topVideos.length&&{type:'videos',k:w.videos,v:w.top,items:result.topVideos,sub:t.warn},
+    quiz&&{type:'quiz',k:quiz.text.title,v:quiz.question},
     result.totalWatches>0&&{type:'months',k:w.monthly,v:w.monthlySub,chart:result.months},
     result.totalWatches>0&&{type:'hours',k:w.hour,v:w.night,chart:result.hours},
     result.longestStreak&&{type:'streak',k:w.streak,v:result.longestStreak.days,sub:w.streakSub},
@@ -114,6 +118,7 @@ export default function Stories({result, year, lang, t, extra, s, demo, onClose,
     {type:'final',k:w.finish,v:String(year),sub:t.tagline}
   ].filter(Boolean);
   const current=slides[index], final=index===slides.length-1;
+  const waitingForQuiz=current.type==='quiz'&&quizChoice===null;
   const move=delta=>{setMenu(false);setError('');setIndex(i=>Math.max(0,Math.min(slides.length-1,i+delta)));};
   useEffect(()=>{
     root.current?.focus({preventScroll:true});
@@ -128,12 +133,12 @@ export default function Stories({result, year, lang, t, extra, s, demo, onClose,
     return()=>{document.body.style.overflow=old;window.removeEventListener('keydown',handle)};
   },[menu,onClose,slides.length]);
   useEffect(()=>{
-    if(!playing||final||menu) return;
+    if(!playing||final||menu||waitingForQuiz) return;
     let timer;
     const schedule=()=>{clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>move(1),9000)};
     schedule();document.addEventListener('visibilitychange',schedule);
     return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',schedule)};
-  },[index,playing,final,menu]);
+  },[index,playing,final,menu,waitingForQuiz]);
   useEffect(()=>{
     const handle=()=>setVisible(!document.hidden);
     document.addEventListener('visibilitychange',handle);
@@ -150,6 +155,10 @@ export default function Stories({result, year, lang, t, extra, s, demo, onClose,
   const save=async()=>{
     setError('');
     const exported={...current};
+    if(current.type==='quiz') {
+      exported.v=quiz.answer.label;
+      exported.sub=quiz.question;
+    }
     if(current.items) exported.items=current.items.slice(0,5).map(x=>({...x,label:short(x.label)}));
     if(current.type==='final') exported.sub=`${result.totalWatches.toLocaleString(lang)} ${t.total} · ${result.activeDays.toLocaleString(lang)} ${w.active} · ${w.topChannel}: ${short(result.topChannels[0]?.label||w.empty)}`;
     if(typeof exported.v==='string' && !current.items) exported.v=short(exported.v);
@@ -159,18 +168,19 @@ export default function Stories({result, year, lang, t, extra, s, demo, onClose,
   return <section ref={root} tabIndex={-1} className="replay-stories" aria-label={t.stories}
     onTouchStart={event=>{touch.current={x:event.touches[0].clientX,y:event.touches[0].clientY};}}
     onTouchEnd={event=>{if(!touch.current||menu)return; const dx=event.changedTouches[0].clientX-touch.current.x, dy=event.changedTouches[0].clientY-touch.current.y;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);touch.current=null;}}>
-    <div className="sr-progress" aria-label={`${index+1} / ${slides.length}`}>{slides.map((_,i)=><span key={i} className={i<index?'active':''}>{i===index&&<i key={`${index}-${playing}-${menu}-${visible}`} className={playing&&!menu&&!final&&visible?'running':'current'}/>}</span>)}</div>
-    <header className="sr-header"><div className="sr-brand">RE<span>▶</span>LAY <small>/ {year}</small></div><div className="sr-actions"><button onClick={()=>setPlaying(v=>!v)} disabled={final} aria-pressed={playing&&!final}>{playing&&!final?extra.pause:extra.play}</button><button onClick={()=>setMenu(true)}>{w.export}</button><button className="sr-close" onClick={onClose} aria-label={t.close}>✕</button></div></header>
+    <div className="sr-progress" aria-label={`${index+1} / ${slides.length}`}>{slides.map((_,i)=><span key={i} className={i<index?'active':''}>{i===index&&<i key={`${index}-${playing}-${menu}-${visible}-${waitingForQuiz}`} className={playing&&!menu&&!final&&!waitingForQuiz&&visible?'running':'current'}/>}</span>)}</div>
+    <header className="sr-header"><div className="sr-brand">RE<span>▶</span>LAY <small>/ {year}</small></div><div className="sr-actions"><button onClick={()=>setPlaying(v=>!v)} disabled={final} aria-pressed={playing&&!final}>{playing&&!final?extra.pause:extra.play}</button><button onClick={()=>setMenu(true)} disabled={waitingForQuiz}>{w.export}</button><button className="sr-close" onClick={onClose} aria-label={t.close}>✕</button></div></header>
     <main key={index} className={`sr-stage sr-slide-${current.type}`} aria-live={playing?'off':'polite'}>
       {current.type==='intro'&&<><div className="sr-intro-copy"><p className="sr-kicker">{current.k}</p><h1>{year}</h1><p>{current.sub}</p></div><div className="sr-intro-mark"><FortyTwo style={{height:'100%',width:'100%'}} fontSize={12} fps={12}/></div><span className="sr-side-label">YOUR STORY / REPLAY</span></>}
       {current.type==='count'&&<><div className="sr-orbit"><Globe/></div><div className="sr-count-copy"><p className="sr-kicker">{current.k}</p><h1><Counter value={current.v} lang={lang}/></h1><p>{current.sub}</p></div><div className="sr-index-line">REPLAY / {year}</div></>}
       {(current.type==='channels'||current.type==='videos')&&<><div className="sr-list-head"><span className="sr-kicker">{current.k}</span><h1>{current.v}</h1><p>{current.sub}</p></div><Ranking items={current.items} lang={lang} empty={w.empty}/><div className="sr-list-graphic" aria-hidden="true">✦</div></>}
+      {current.type==='quiz'&&<StoriesQuiz quiz={quiz} choice={quizChoice} onAnswer={setQuizChoice} lang={lang}/>}
       {current.type==='months'&&<><div className="sr-chart-head"><span className="sr-kicker">{current.k}</span><h1>{current.v}</h1></div><Monthly values={current.chart} lang={lang}/></>}
       {current.type==='hours'&&<><div className="sr-chart-head"><span className="sr-kicker">{current.k}</span><h1>{t.night}</h1></div><TimeCircle hours={current.chart} lang={lang} w={w}/></>}
       {current.type==='streak'&&<><div className="sr-streak-copy"><span className="sr-kicker">{current.sub}</span><h1><Counter value={current.v} lang={lang}/></h1><p>{current.k}</p><small>{dateLabel(result.longestStreak.start,lang)} — {dateLabel(result.longestStreak.end,lang)}</small></div><StreakCalendar streak={result.longestStreak} lang={lang}/></>}
       {current.type==='profile'&&<><div className="sr-profile-art"><Globe variant={profileVariant}/></div><div className="sr-profile-copy"><span className="sr-kicker">{current.k}</span><h1>{current.v}</h1><p>{current.sub}</p></div></>}
       {current.type==='searches'&&<><div className="sr-search-sign" aria-hidden="true">⌕</div><div className="sr-search-copy"><span className="sr-kicker">{current.k}</span><h1>{current.v}</h1><p>{current.sub}</p></div></>}
-      {current.type==='final'&&<><div className="sr-final-main"><span className="sr-kicker">{current.k}</span><h1>{year}</h1><p>{current.sub}</p></div><div className="sr-final-stats"><div><b>{result.totalWatches.toLocaleString(lang)}</b><span>{t.total}</span></div><div><b>{result.activeDays.toLocaleString(lang)}</b><span>{w.active}</span></div><div><b>{result.topChannels[0]?.label||w.empty}</b><span>{w.topChannel}</span></div></div><div className="sr-final-actions"><button onClick={onDetails}>{t.details}</button><button onClick={()=>{setIndex(0);setPlaying(false)}}>{t.restart}</button></div></>}
+      {current.type==='final'&&<><div className="sr-final-main"><span className="sr-kicker">{current.k}</span><h1>{year}</h1><p>{current.sub}</p></div><div className="sr-final-stats"><div><b>{result.totalWatches.toLocaleString(lang)}</b><span>{t.total}</span></div><div><b>{result.activeDays.toLocaleString(lang)}</b><span>{w.active}</span></div><div><b>{result.topChannels[0]?.label||w.empty}</b><span>{w.topChannel}</span></div></div><div className="sr-final-actions"><button onClick={onDetails}>{t.details}</button><button onClick={()=>{setIndex(0);setPlaying(false);setQuizChoice(null)}}>{t.restart}</button></div></>}
     </main>
     <footer className="sr-footer"><button onClick={()=>move(-1)} disabled={index===0} aria-label={w.prev}>← <span>{t.prev}</span></button><span>{String(index+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span><button onClick={()=>move(1)} disabled={final} aria-label={w.next}><span>{t.next}</span> →</button></footer>
     {menu&&<div className="sr-menu-backdrop" onClick={()=>setMenu(false)}><div className="sr-menu" role="dialog" aria-modal="true" aria-label={w.export} onClick={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key!=='Tab')return; const buttons=[...event.currentTarget.querySelectorAll('button:not(:disabled)')];const first=buttons[0],last=buttons.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}}><button ref={closeMenu} className="sr-menu-close" onClick={()=>setMenu(false)} aria-label={w.closeMenu}>✕</button><span className="sr-kicker">{w.hint}</span><h2>{s.save}</h2><p>{w.hintDesc}</p><button className="sr-download" onClick={save}>{s.save}</button>{error&&<p role="alert">{error}</p>}</div></div>}

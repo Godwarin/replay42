@@ -107,3 +107,6 @@ main h1:focus-visible { outline:2px solid #ff5555; outline-offset:5px; }
 .guide-preview img { display: block; max-width: 100%; height: auto; }
 .guide-preview figcaption { margin-top: 6px; font-size: .85rem; color: #aaa; }
 .import-actions { justify-content: center; align-items: center; margin-top: 20px; }
+
+.guide-image { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
+.guide-history-highlight { position: absolute; top: 63.3%; left: 7.3%; width: 31%; height: 4.5%; border: 3px solid #c91d23; border-radius: 4px; pointer-events: none; }

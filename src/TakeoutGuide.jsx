@@ -1,18 +1,21 @@
 import React from 'react';
+import historyScreenshot from './guide/takeout-history.webp';
+import formatScreenshot from './guide/takeout-json.webp';
 import importScreenshot from './guide/replay-choose-files.png';
 
 const copy = {
   ru: {
+    historyAlt: 'В окне Google Takeout отмечена только строка «история».',
+    formatAlt: 'В настройках форматов Google Takeout в строке «история» выбран JSON.',
     title: 'Как получить историю YouTube',
     intro: 'Google Takeout (Google Архиватор) скачивает копию истории из твоего аккаунта. Уже есть ZIP с историей или отдельный файл JSON либо HTML? Переходи сразу к импорту, повторный экспорт не нужен.',
     open: 'Открыть Google Takeout', zipHelp: 'Где взять ZIP?', importAction: 'Перейти к импорту', help: 'Справка Google Архиватора',
-    previewNote: 'Настройки Google показаны текстом: экраны экспорта доступны после входа.',
     screenshotAlt: 'На экране импорта RePlay белой рамкой выделена кнопка «Выбрать файлы».',
     steps: [
       ['Сними выбор со всех сервисов', 'Открой Google Takeout и войди в аккаунт, в котором смотришь YouTube. Вверху списка продуктов нажми «Отменить выбор всех».'],
       ['Выбери YouTube и YouTube Music', 'Найди «YouTube и YouTube Music» ближе к концу списка и поставь галочку справа от названия.'],
-      ['Оставь только историю', 'В блоке YouTube нажми «Выбраны все данные YouTube». В открывшемся списке сними все галочки, отметь только «история» и подтверди выбор.'],
-      ['Выбери JSON для истории', 'Открой настройки форматов в том же блоке YouTube. В строке истории замени HTML на JSON и подтверди выбор. Для нового экспорта рекомендуем JSON. Если уже скачал историю в HTML, RePlay её тоже прочитает.'],
+      ['Оставь только историю', 'В блоке YouTube нажми «Выбраны все данные YouTube». В открывшемся окне нажми «Отменить выбор», поставь галочку только возле «история» и нажми OK.'],
+      ['Выбери JSON для истории', 'Открой настройки форматов в том же блоке YouTube. В строке «история» выбери JSON в выпадающем списке и нажми OK. Для нового экспорта рекомендуем JSON. Если уже скачал историю в HTML, RePlay её тоже прочитает.'],
       ['Настрой разовый ZIP-экспорт', 'Внизу списка продуктов нажми «Далее». Выбери получение ссылки по электронной почте, однократный экспорт и тип файла .zip. Максимальный размер части можно оставить по умолчанию.'],
       ['Создай экспорт и дождись письма', 'Нажми «Создать экспорт». Google готовит архив в фоне, это занимает от нескольких минут до нескольких дней. Вкладку можно закрыть.'],
       ['Скачай готовый ZIP', 'Когда Google сообщит, что экспорт готов, нажми «Скачать архив» в письме. При необходимости снова войди в аккаунт. Если Google разбил экспорт на несколько ZIP, скачай все части.'],
@@ -20,10 +23,11 @@ const copy = {
     ],
   },
   uk: {
+    historyAlt: 'У вікні Google Takeout позначено лише рядок «історія».',
+    formatAlt: 'У налаштуваннях форматів Google Takeout для історії вибрано JSON.',
     title: 'Як отримати історію YouTube',
     intro: 'Google Takeout завантажує копію історії з твого облікового запису. Вже маєш ZIP з історією або окремий JSON чи HTML? Переходь до імпорту, повторний експорт не потрібен.',
     open: 'Відкрити Google Takeout', zipHelp: 'Де взяти ZIP?', importAction: 'Перейти до імпорту', help: 'Довідка Google Takeout',
-    previewNote: 'Налаштування Google описані текстом. Екрани експорту доступні після входу.',
     screenshotAlt: 'На екрані імпорту RePlay білою рамкою виділено кнопку вибору файлів. Знімок російською.',
     screenshotLanguage: 'Знімок інтерфейсу російською',
     steps: [
@@ -38,10 +42,11 @@ const copy = {
     ],
   },
   en: {
+    historyAlt: 'Only the history checkbox is selected in Google Takeout.',
+    formatAlt: 'JSON is selected for history in the Google Takeout format settings.',
     title: 'Get your YouTube history',
     intro: 'Google Takeout downloads a copy of the history in your Google account. Already have a ZIP with your history, or a standalone JSON or HTML file? Go straight to import. There’s no need to export again.',
     open: 'Open Google Takeout', zipHelp: 'Where do I get the ZIP?', importAction: 'Go to import', help: 'Google Takeout help',
-    previewNote: 'The Google settings are shown as text. The export screens are available after signing in.',
     screenshotAlt: 'The Choose files button on the RePlay import screen is outlined in white. The screenshot is in Russian.',
     screenshotLanguage: 'Screenshot in Russian',
     steps: [
@@ -56,10 +61,11 @@ const copy = {
     ],
   },
   bg: {
+    historyAlt: 'В Google Takeout е отметнат само редът за историята.',
+    formatAlt: 'В настройките на Google Takeout форматът за историята е JSON.',
     title: 'Как да изтеглиш историята си от YouTube',
     intro: 'Google Takeout изтегля копие на историята от профила ти в Google. Вече имаш ZIP с историята или отделен JSON или HTML файл? Премини направо към импортиране. Ново експортиране не е нужно.',
     open: 'Отвори Google Takeout', zipHelp: 'Откъде да взема ZIP?', importAction: 'Към импортиране', help: 'Помощ за Google Takeout',
-    previewNote: 'Настройките на Google са описани с текст. Екраните за експортиране са достъпни след вход.',
     screenshotAlt: 'Бутонът за избор на файлове в RePlay е ограден в бяло. Екранът е на руски.',
     screenshotLanguage: 'Екранна снимка на руски',
     steps: [
@@ -81,6 +87,11 @@ export function archiveHelpLabel(lang) {
 
 export default function TakeoutGuide({lang, onImport}) {
   const guide = copy[lang];
+  const previews = {
+    2: { src: historyScreenshot, alt: guide.historyAlt, width: 421, height: 791, highlightHistory: true },
+    3: { src: formatScreenshot, alt: guide.formatAlt, width: 553, height: 472 },
+    7: { src: importScreenshot, alt: guide.screenshotAlt, width: 214, height: 76 },
+  };
   return <section className="page shell narrow takeout-guide">
     <h1>{guide.title}</h1>
     <p className="lede">{guide.intro}</p>
@@ -88,16 +99,21 @@ export default function TakeoutGuide({lang, onImport}) {
       <a className="primary" href={`https://takeout.google.com/?hl=${lang}`} target="_blank" rel="noreferrer">{guide.open}</a>
       <button className="secondary" onClick={onImport}>{guide.importAction}</button>
     </div>
-    <p className="micro">{guide.previewNote}</p>
     <ol className="guide-list">
-      {guide.steps.map(([title, instruction], index) => <li key={title}>
-        <h2>{title}</h2>
-        <p>{instruction}</p>
-        {index === guide.steps.length - 1 && <figure className="guide-preview">
-          <img src={importScreenshot} alt={guide.screenshotAlt} width="214" height="76" loading="lazy" decoding="async"/>
-          {guide.screenshotLanguage && <figcaption>{guide.screenshotLanguage}</figcaption>}
-        </figure>}
-      </li>)}
+      {guide.steps.map(([title, instruction], index) => {
+        const preview = previews[index];
+        return <li key={title}>
+          <h2>{title}</h2>
+          <p>{instruction}</p>
+          {preview && <figure className="guide-preview">
+            <div className="guide-image">
+              <img src={preview.src} alt={preview.alt} width={preview.width} height={preview.height} loading="lazy" decoding="async"/>
+              {preview.highlightHistory && <span className="guide-history-highlight" aria-hidden="true"/>}
+            </div>
+            {guide.screenshotLanguage && <figcaption>{guide.screenshotLanguage}</figcaption>}
+          </figure>}
+        </li>;
+      })}
     </ol>
     <div className="actions">
       <button className="primary" onClick={onImport}>{guide.importAction}</button>

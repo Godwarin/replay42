@@ -18,6 +18,13 @@ const skippedCopy = {
   bg: { total:'Пропуснати записи', invalidTime:'липсваща или неразпозната дата', unsupportedActivity:'неподдържано действие' },
 };
 
+const workerFailureCopy = {
+  ru: { message:'Обработчик истории не запустился. Обнови страницу и выбери архив снова.', reload:'Обновить страницу' },
+  uk: { message:'Обробник історії не запустився. Онови сторінку та вибери архів ще раз.', reload:'Оновити сторінку' },
+  en: { message:'The history importer could not start. Reload the page and select your archive again.', reload:'Reload page' },
+  bg: { message:'Импортирането не можа да стартира. Презареди страницата и избери архива отново.', reload:'Презареди страницата' },
+};
+
 function Bars({values, labels, every=1}) {
  const max=Math.max(1,...values);
  return <div className="bars" role="img" aria-label={values.map((value,i)=>`${labels[i]}: ${value}`).join(', ')}>
@@ -90,7 +97,7 @@ export default function App() {
      }
      if (message.type==='year' && message.result.year===requestedYear.current) setResultData(message.result);
    };
-   job.onerror=()=>fail('IMPORT_FAILED');
+   job.onerror=()=>fail('IMPORT_WORKER_UNAVAILABLE');
    job.postMessage(request);
  };
  const load=(files)=>{if(files?.length)startImport({files:Array.from(files)});};
@@ -189,7 +196,10 @@ export default function App() {
            <button className="link" onClick={()=>goTo('guide')}>{archiveHelpLabel(lang)}</button>
          </div>
        </div>
-       {error&&<p className="error" role="alert">{error==='NO_HISTORY'?t.noFile:(lang==='bg'?bgNotice:notice[lang])[error]||t.invalid}</p>}
+       {error==='IMPORT_WORKER_UNAVAILABLE' ? <div>
+         <p className="error" role="alert">{workerFailureCopy[lang].message}</p>
+         <button className="secondary" onClick={()=>window.location.reload()}>{workerFailureCopy[lang].reload}</button>
+       </div> : error&&<p className="error" role="alert">{error==='NO_HISTORY'?t.noFile:(lang==='bg'?bgNotice:notice[lang])[error]||t.invalid}</p>}
        <p className="micro">{t.safe}</p><p className="micro">{t.limits} {lang!=='bg'&&extra.inputLimit}</p>
      </section>}
      {page==='processing'&&<section className="page shell processing">
