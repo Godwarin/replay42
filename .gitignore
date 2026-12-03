@@ -72,3 +72,5 @@ search-history*
 *.trace
 Thumbs.db
 .DS_Store
+
+!/src/guide/replay-choose-files.png

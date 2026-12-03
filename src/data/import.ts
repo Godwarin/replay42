@@ -15,7 +15,8 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
   if (!files.length) throw new Error('NO_FILES');
   if (files.length > LIMITS.files) throw new Error('TOO_MANY_FILES');
   if (files.reduce((sum, f) => sum + f.size, 0) > LIMITS.input) throw new Error('INPUT_TOO_LARGE');
-  const result: ImportResult = { watches: [], searches: [], ads: [], communityCount:0, otherCount:0, warnings: [] };
+  const skippedEntries = { invalidTime: 0, unsupportedActivity: 0 };
+  const result: ImportResult = { skippedEntries, watches: [], searches: [], ads: [], communityCount:0, otherCount:0, warnings: [] };
   // Multiplicity is preserved within each source. Across sources, retain the
   // largest observed multiplicity for an identifiable event.
   const seen = {
@@ -48,6 +49,8 @@ export async function importFiles(files: File[], onProgress: (progress: ImportPr
       merge(result.ads!, parsed.ads ?? [], seen.ads, watchKey);
       result.communityCount! += parsed.communityCount ?? 0;
       result.otherCount! += parsed.otherCount ?? 0;
+      skippedEntries.invalidTime += parsed.skippedEntries?.invalidTime ?? 0;
+      skippedEntries.unsupportedActivity += parsed.skippedEntries?.unsupportedActivity ?? 0;
       for (const warning of parsed.warnings) if (!result.warnings.includes(warning)) result.warnings.push(warning);
   };
   function source(name: string) {

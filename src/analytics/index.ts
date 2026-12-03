@@ -13,7 +13,7 @@ export type YearSummary = {
   channelCountsApproximate: boolean;
   topChannels: RankedItem[];
   topVideos: RankedItem[];
-  repeatedVideos: RankedItem[];
+  videoOfYear: (RankedItem & { channel?: string }) | null;
   topSearches: RankedItem[];
   firstWatch: WatchRecord | null;
   lastWatch: WatchRecord | null;
@@ -131,6 +131,7 @@ export function analyzeYear(watches: WatchRecord[], searches: SearchRecord[], ye
     else if (date.getFullYear() === year - 1) previousSearches++;
   }
   const channels = new Map<string, RankedItem>(), videos = new Map<string, RankedItem>();
+  const videoChannels = new Map<string, string>();
   const halfYearChannels = [new Map<string, RankedItem>(), new Map<string, RankedItem>()];
   const newChannels = new Map<string, RankedItem>(), terms = new Map<string, RankedItem>();
   const days = new Map<string, number>();
@@ -147,7 +148,12 @@ export function analyzeYear(watches: WatchRecord[], searches: SearchRecord[], ye
     days.set(day, (days.get(day) ?? 0) + 1);
     hours[date.getHours()]++; weekdays[date.getDay()]++; months[date.getMonth()]++;
     const vid = videoKey(record);
-    if (vid) { identifiableVideoWatches++; increment(videos, vid, record.title || vid); }
+    if (vid) {
+      identifiableVideoWatches++;
+      increment(videos, vid, record.title || vid);
+      const name = channelName(record);
+      if (name) videoChannels.set(vid, name);
+    }
     const channel = channelIdentity(record);
     if (channel) {
       identifiableChannelWatches++;
@@ -173,12 +179,14 @@ export function analyzeYear(watches: WatchRecord[], searches: SearchRecord[], ye
     if (!longestStreak || length > longestStreak.days) longestStreak = {days: length, start, end: day.date};
   }
   const rankedVideos = rank(videos);
+  const leader = rankedVideos[0];
   return {
     year, totalWatches: inYear.length, totalSearches: searchInYear.length,
     uniqueVideos: videos.size, identifiableVideoWatches,
     uniqueChannels: channels.size, identifiableChannelWatches, channelCountsApproximate,
     topChannels: rank(channels).slice(0, 10), topVideos: rankedVideos.slice(0, 10),
-    repeatedVideos: rankedVideos.filter(v => v.count > 1).slice(0, 10), topSearches: rank(terms).slice(0, 10),
+    videoOfYear: leader ? { ...leader, channel: videoChannels.get(leader.key) } : null,
+    topSearches: rank(terms).slice(0, 10),
     firstWatch: first?.record ?? null, lastWatch: last?.record ?? null,
     busiestDay, longestStreak, activeDays: days.size,
     averagePerActiveDay: days.size ? inYear.length / days.size : null,

@@ -96,3 +96,14 @@ main h1:focus-visible { outline:2px solid #ff5555; outline-offset:5px; }
   .hero-art { min-height:0; height:320px; }
   .hero-side-label { left:40px; top:40px; }
 }
+
+.video-of-year h3 { overflow-wrap: anywhere; }
+.video-of-year summary { cursor: pointer; width: fit-content; margin-bottom: 12px; }
+.video-of-year summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+
+.takeout-guide .guide-list h2 { margin: 0; color: #ff7277; font-size: 1.15rem; }
+.takeout-guide .guide-preview { margin: 16px 0 0; }
+.guide-preview img { display: block; max-width: 100%; height: auto; }
+.guide-preview figcaption { margin-top: 6px; font-size: .85rem; color: #aaa; }
+.import-actions { justify-content: center; align-items: center; margin-top: 20px; }

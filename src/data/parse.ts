@@ -1,8 +1,8 @@
-import type { ImportResult, WatchRecord, SearchRecord } from './types';
+import type { ImportResult, WatchRecord, SearchRecord, SkippedEntries } from './types';
 
 const MAX_RECORDS = 300_000;
 const MAX_TEXT = 2_000;
-const empty = (): ImportResult => ({ watches: [], searches: [], warnings: [], ads: [], communityCount: 0, otherCount: 0 });
+const empty = (): ImportResult & { skippedEntries: SkippedEntries } => ({ watches: [], searches: [], warnings: [], ads: [], communityCount: 0, otherCount: 0, skippedEntries: { invalidTime: 0, unsupportedActivity: 0 } });
 const clean = (x: unknown): string => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, MAX_TEXT) : '';
 // Links can also appear in likes, comments, and playlist activities. Only count
 // events with a recognizable activity label; unknown labels are not guessed.
@@ -101,17 +101,16 @@ export function parseJson(text: string): ImportResult {
   try { obj = JSON.parse(text); } catch { throw new Error('INVALID_JSON'); }
   const records = Array.isArray(obj) ? obj : obj && typeof obj === 'object' && Array.isArray((obj as Record<string, unknown>).events) ? (obj as { events: unknown[] }).events : [];
   if (records.length > MAX_RECORDS) throw new Error('TOO_MANY_RECORDS');
-  let skipped = false;
   for (const item of records) {
     const record = fromObject(item);
-    if (!record && item && typeof item === 'object' && /youtube/i.test(clean((item as Record<string, unknown>).header)) && (item as Record<string, unknown>).time) skipped = true;
+    if (!record && item && typeof item === 'object' && /youtube/i.test(clean((item as Record<string, unknown>).header))) result.skippedEntries.invalidTime++;
     if (record?.kind === 'search') result.searches.push(record.record);
     else if (record?.kind === 'watch') result.watches.push(record.record);
     else if (record?.kind === 'ad') result.ads!.push(record.record);
     else if (record?.kind === 'community') result.communityCount!++;
-    else if (record?.kind === 'other') { result.otherCount!++; skipped = true; }
+    else if (record?.kind === 'other') { result.otherCount!++; result.skippedEntries.unsupportedActivity++; }
   }
-  if (skipped) result.warnings.push('UNRECOGNIZED_EVENTS');
+  if (result.skippedEntries.invalidTime || result.skippedEntries.unsupportedActivity) result.warnings.push('UNRECOGNIZED_EVENTS');
   return result;
 }
 
@@ -146,7 +145,7 @@ export function parseHtml(input: string): ImportResult {
   const blocks = html.split(/(?=<div\b[^<>]{0,4096}class\s*=\s*["'][^"'<>]{0,4096}\bcontent-cell\b)/i);
   if (blocks.length > MAX_RECORDS * 4) throw new Error('TOO_MANY_RECORDS');
   for (const block of blocks) {
-    if (!/content-cell/i.test(block)) continue;
+    if (!/^<div\b[^<>]{0,4096}class\s*=\s*["'][^"'<>]{0,4096}\bcontent-cell\b/i.test(block)) continue;
     const links: { href: string; text: string }[] = [];
     const linkRegex = /<a\b([^<>]{0,4096})>([^<>]{0,2000})<\/a\s*>/gi;
     for (const match of block.matchAll(linkRegex)) {
@@ -160,7 +159,7 @@ export function parseHtml(input: string): ImportResult {
     // Dates follow the event links in Takeout's event content cell.
     const pieces = block.replace(/<br\s*\/?>/gi,'\n').replace(/<\/div\s*>/gi,'\n').split('\n');
     const timestamp = pieces.map(plain).map(date).find(Boolean);
-    if (!timestamp) continue;
+    if (!timestamp) { result.skippedEntries.invalidTime++; continue; }
     const description = plain(pieces[0]);
     // Advertisement source is metadata, not the video title or channel link.
     // A normal video named “Google Ads” must remain a normal watch.
@@ -168,14 +167,14 @@ export function parseHtml(input: string): ImportResult {
     if (links.some(link => COMMUNITY.test(link.href))) { result.communityCount!++; continue; }
     if (!first) {
       if (WATCH_LABEL.test(description)) (isAd?result.ads!:result.watches).push({ timestamp, title: description.replace(WATCH_LABEL, '') || undefined });
-      else result.warnings.push('UNRECOGNIZED_EVENTS');
+      else result.skippedEntries.unsupportedActivity++;
     } else if (search?.query && SEARCH_LABEL.test(description)) result.searches.push({ timestamp, query: search.query });
     else if (video && WATCH_LABEL.test(description)) {
       const channelLink = links.find(l => youtubeUrl(l.href,'channel'));
       const ch = channelLink && youtubeUrl(channelLink.href,'channel');
       (isAd?result.ads!:result.watches).push({ timestamp, videoId: video.id, videoUrl: video.url, title: first?.text || undefined, channel: channelLink?.text || undefined, channelUrl: ch?.url, channelId: ch?.id });
-    } else result.warnings.push('UNRECOGNIZED_EVENTS');
+    } else result.skippedEntries.unsupportedActivity++;
   }
-  result.warnings = [...new Set(result.warnings)];
+  if (result.skippedEntries.invalidTime || result.skippedEntries.unsupportedActivity) result.warnings.push('UNRECOGNIZED_EVENTS');
   return result;
 }

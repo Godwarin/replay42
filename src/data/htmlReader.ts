@@ -4,7 +4,8 @@ import type { ImportResult } from './types';
 // Frame Takeout content cells across UTF-8 chunks. Discard page headers and
 // inert sections before looking for events, including markers inside comments.
 export function createHtmlReader() {
-  const result: ImportResult = { watches: [], searches: [], ads: [], communityCount: 0, otherCount: 0, warnings: [] };
+  const skippedEntries = { invalidTime: 0, unsupportedActivity: 0 };
+  const result: ImportResult = { skippedEntries, watches: [], searches: [], ads: [], communityCount: 0, otherCount: 0, warnings: [] };
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let carry = '';
   let close: RegExp | undefined;
@@ -25,6 +26,8 @@ export function createHtmlReader() {
     for (const event of parsed.searches) result.searches.push(event);
     for (const event of parsed.ads ?? []) result.ads!.push(event);
     result.communityCount! += parsed.communityCount ?? 0;
+    skippedEntries.invalidTime += parsed.skippedEntries?.invalidTime ?? 0;
+    skippedEntries.unsupportedActivity += parsed.skippedEntries?.unsupportedActivity ?? 0;
     for (const warning of parsed.warnings) if (!result.warnings.includes(warning)) result.warnings.push(warning);
     if (result.watches.length + result.searches.length + result.ads!.length > 300_000) throw new Error('TOO_MANY_RECORDS');
   }

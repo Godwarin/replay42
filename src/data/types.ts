@@ -8,10 +8,12 @@ export interface WatchRecord {
   channel?: string;
 }
 export interface SearchRecord { timestamp: string; query: string }
+export interface SkippedEntries { invalidTime: number; unsupportedActivity: number }
 export interface ImportResult {
   watches: WatchRecord[];
   searches: SearchRecord[];
   warnings: string[];
+  skippedEntries?: SkippedEntries;
   ads?: WatchRecord[];
   communityCount?: number;
   otherCount?: number;

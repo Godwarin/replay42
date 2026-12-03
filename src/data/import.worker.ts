@@ -24,7 +24,7 @@ self.onmessage = async (event: MessageEvent<Request>) => {
     const years = availableYears(history.watches, history.searches);
     if (!years.length) throw new Error('NO_HISTORY');
     const result = analyzeYear(history.watches, history.searches, years[0]);
-    self.postMessage({ type: 'ready', years, warnings: history.warnings, result });
+    self.postMessage({ type: 'ready', years, warnings: history.warnings, skippedEntries: history.skippedEntries, result });
   } catch (error) {
     const code = error instanceof Error ? error.message : 'IMPORT_FAILED';
     self.postMessage({ type: 'error', code: /^[A-Z_]+$/.test(code) ? code : 'IMPORT_FAILED' });
